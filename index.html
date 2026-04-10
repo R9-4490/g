@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nutrition Calculator</title>
+
+<style>
+body{
+    margin:0;
+    font-family: Arial;
+    background:#d1c0c0;
+}
+
+/* HEADER */
+header{
+    background:rgb(38, 216, 61);
+    padding:15px;
+    text-align:center;
+    font-weight:bold;
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+/* GRID */
+.container{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+    gap:15px;
+    padding:15px;
+}
+
+/* FOOD BUTTON 3D */
+.food{
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(5px);
+    border-radius:15px;
+    padding:10px;
+    text-align:center;
+    cursor:pointer;
+    transition:0.25s;
+    box-shadow:
+        0 10px 15px rgba(0, 0, 0, 0.527),
+        inset 0 6px 0 rgba(10, 221, 63, 0.6);
+}
+
+.food:hover{
+    transform: translateY(-6px);
+    box-shadow:
+        0 15px 20px rgba(0,0,0,0.2);
+}
+
+.food img{
+    width:100%;
+    height:90px;
+    object-fit:cover;
+    border-radius:10px;
+}
+
+/* MODAL */
+.modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0, 0, 0, 0.6);
+    justify-content:center;
+    align-items:center;
+}
+
+.modal-content{
+    background:rgb(255, 255, 255);
+    width:90%;
+    max-width:350px;
+    padding:20px;
+    border-radius:15px;
+    position:relative;
+}
+
+.close{
+    position:absolute;
+    top:10px;
+    right:10px;
+    width:28px;
+    height:28px;
+    background:rgb(255, 255, 255);
+    color:rgb(255, 0, 0);
+    border:none;
+    border-radius:50%;
+    cursor:pointer;
+}
+
+/* INPUT */
+input{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border-radius:10px;
+    border:1px solid #ceadad7a;
+}
+
+/* BUTTON */
+button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    background:#22c55e;
+    color:rgb(255, 254, 254);
+    cursor:pointer;
+}
+
+/* RESULT */
+#result{
+    margin-top:10px;
+}
+
+/* TOTAL */
+#total{
+    padding:15px;
+    text-align:center;
+    background:rgb(255, 255, 255);
+    margin:10px;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header id="title">حاسبة التغذية</header>
+
+<select onchange="setLang(this.value)" style="margin:10px;">
+    <option value="ar">العربية</option>
+    <option value="en">English</option>
+    <option value="tr">Türkçe</option>
+</select>
+<div class="container" id="foods"></div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+
+        <button class="close" onclick="closeModal()">X</button>
+
+        <h3 id="foodName"></h3>
+
+        <input type="number" id="grams" placeholder="grams">
+
+        <button onclick="calc()">Calculate</button>
+
+        <div id="result"></div>
+    </div>
+</div>
+
+<script>
+
+/* ================= LANG ================= */
+let lang="ar";
+
+/* ================= DATA ================= */
+const foods=[
+/* PROTEIN */
+{n:{ar:"صدر دجاج",en:"Chicken Breast",tr:"Tavuk Göğsü"},p:31,c:0,cal:165,img:"f/2.jpg"},
+{n:{ar:"فخذ دجاج",en:"Chicken Thigh",tr:"Tavuk But"},p:24,c:0,cal:209,img:"f/1.jpg"},
+{n:{ar:"ديك رومي",en:"Turkey",tr:"Hindi"},p:29,c:0,cal:135,img:"f/4.jpg"},
+{n:{ar:"لحم بقري قليل الدهن",en:"Lean Beef",tr:"Yağsız Dana"},p:26,c:0,cal:217,img:"f/3.jpg"},
+{n:{ar:"لحم غنم",en:"Lamb",tr:"Kuzu"},p:25,c:0,cal:294,img:"f/7.jpg"},
+{n:{ar:"لحم عجل",en:"Veal",tr:"Dana Eti"},p:27,c:0,cal:250,img:"f/5.jpg"},
+{n:{ar:"تونة",en:"Tuna",tr:"Ton Balığı"},p:30,c:0,cal:132,img:"f/9.jpg"},
+{n:{ar:"سلمون",en:"Salmon",tr:"Somon"},p:20,c:0,cal:208,img:"f/8.jpg"},
+{n:{ar:"سردين",en:"Sardine",tr:"Sardalya"},p:25,c:0,cal:208,img:"f/11.jpg"},
+{n:{ar:"سمك مشوي",en:"Grilled Fish",tr:"Izgara Balık"},p:22,c:0,cal:206,img:"f/10.jpg"},
+{n:{ar:"جمبري",en:"Shrimp",tr:"Karides"},p:24,c:0,cal:99,img:"f/14.jpg"},
+{n:{ar:"بيض كامل",en:"Egg",tr:"Yumurta"},p:13,c:1,cal:155,img:"f/12.jpg"},
+{n:{ar:"بياض البيض",en:"Egg White",tr:"Yumurta Beyazı"},p:11,c:0,cal:52,img:"f/13.jpg"},
+
+/* DAIRY */
+{n:{ar:"حليب كامل الدسم",en:"Whole Milk",tr:"Tam Süt"},p:3.4,c:5,cal:61,img:"f/15.jpg"},
+{n:{ar:"حليب قليل الدسم",en:"Low Milk",tr:"Az Yağlı Süt"},p:3.4,c:5,cal:42,img:"f/16.jpg"},
+{n:{ar:"لبن",en:"Yogurt",tr:"Yoğurt"},p:4,c:5,cal:60,img:"f/17.jpg"},
+{n:{ar:"لبن يوناني",en:"Greek Yogurt",tr:"Süzme Yoğurt"},p:10,c:3,cal:59,img:"f/19.jpg"},
+{n:{ar:"جبنة بيضاء",en:"White Cheese",tr:"Beyaz Peynir"},p:18,c:3,cal:264,img:"f/18.jpg"},
+{n:{ar:"جبنة قريش",en:"Cottage Cheese",tr:"Lor Peyniri"},p:11,c:3,cal:98,img:"f/21.jpg"},
+{n:{ar:"جبنة موزاريلا",en:"Mozzarella",tr:"Mozzarella"},p:28,c:3,cal:280,img:"f/20.jpg"},
+{n:{ar:"جبنة شيدر",en:"Cheddar",tr:"Çedar"},p:25,c:1,cal:403,img:"f/23.jpg"},
+
+/* CARBS */
+{n:{ar:"رز أبيض",en:"White Rice",tr:"Pirinç"},p:2.7,c:28,cal:130,img:"f/22.jpg"},
+{n:{ar:"رز بني",en:"Brown Rice",tr:"Kahverengi Pirinç"},p:2.6,c:23,cal:111,img:"f/25.jpg"},
+{n:{ar:"شوفان",en:"Oats",tr:"Yulaf"},p:13,c:66,cal:389,img:"f/24.jpg"},
+{n:{ar:"بطاطا مسلوقة",en:"Potato",tr:"Patates"},p:2,c:17,cal:77,img:"f/27.jpg"},
+{n:{ar:"بطاطا حلوة",en:"Sweet Potato",tr:"Tatlı Patates"},p:1.6,c:20,cal:86,img:"f/26.jpg"},
+{n:{ar:"خبز أسمر",en:"Brown Bread",tr:"Tam Ekmek"},p:13,c:41,cal:247,img:"f/30.jpg"},
+{n:{ar:"مكرونة قمح كامل",en:"Whole Pasta",tr:"Tam Makarna"},p:5,c:25,cal:131,img:"f/28.jpg"},
+{n:{ar:"برغل",en:"Bulgur",tr:"Bulgur"},p:3,c:19,cal:83,img:"f/33.jpg"},
+{n:{ar:"كينوا",en:"Quinoa",tr:"Kinoa"},p:4,c:21,cal:120,img:"f/32.jpg"},
+
+/* FAST CARBS */
+{n:{ar:"خبز أبيض",en:"White Bread",tr:"Beyaz Ekmek"},p:9,c:49,cal:265,img:"f/31.jpg"},
+{n:{ar:"مكرونة عادية",en:"Pasta",tr:"Makarna"},p:5,c:25,cal:131,img:"f/29.jpg"},
+{n:{ar:"كورن فليكس",en:"Cornflakes",tr:"Mısır Gevreği"},p:7,c:84,cal:379,img:"f/35.jpg"},
+{n:{ar:"عسل",en:"Honey",tr:"Bal"},p:0.3,c:82,cal:304,img:"f/34.jpg"},
+{n:{ar:"مربى",en:"Jam",tr:"Reçel"},p:0.4,c:65,cal:250,img:"f/37.jpg"},
+{n:{ar:"سكر",en:"Sugar",tr:"Şeker"},p:0,c:100,cal:400,img:"f/36.jpg"},
+
+/* FATS */
+{n:{ar:"زيت زيتون",en:"Olive Oil",tr:"Zeytinyağı"},p:0,c:0,cal:884,img:"f/39.jpg"},
+{n:{ar:"أفوكادو",en:"Avocado",tr:"Avokado"},p:2,c:9,cal:160,img:"f/38.jpg"},
+{n:{ar:"لوز",en:"Almond",tr:"Badem"},p:21,c:22,cal:579,img:"f/41.jpg"},
+
+/* FRUITS */
+{n:{ar:"موز",en:"Banana",tr:"Muz"},p:1.1,c:23,cal:96,img:"f/40.jpg"},
+{n:{ar:"تفاح",en:"Apple",tr:"Elma"},p:0.3,c:14,cal:52,img:"f/43.jpg"},
+{n:{ar:"برتقال",en:"Orange",tr:"Portakal"},p:0.9,c:12,cal:47,img:"f/42.jpg"},
+{n:{ar:"تمر",en:"Dates",tr:"Hurma"},p:2.5,c:75,cal:282,img:"f/44.jpg"}
+];
+
+let selected=null;
+let total={سعرات:0,c:0,cal:0};
+
+/* ================= RENDER ================= */
+function render(){
+let box=document.getElementById("foods");
+box.innerHTML="";
+
+foods.forEach((f,i)=>{
+box.innerHTML+=`
+<div class="food" onclick="openModal(${i})">
+<!-- image here -->
+<img src="${f.img}">
+<h4>${f.n[lang]}</h4>
+</div>`;
+});
+}
+
+/* ================= MODAL ================= */
+function openModal(i){
+selected=foods[i];
+document.getElementById("modal").style.display="flex";
+document.getElementById("foodName").innerText=selected.n[lang];
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+function calc(){
+let g=document.getElementById("grams").value;
+
+let p=(selected.p/100)*g;
+let c=(selected.c/100)*g;
+let cal=(selected.cal/100)*g;
+
+total.p+=p;
+total.c+=c;
+total.cal+=cal;
+
+document.getElementById("result").innerHTML=
+`${p.toFixed(1)} p / ${c.toFixed(1)} c / ${cal.toFixed(1)} cal `;
+
+document.getElementById("tProtein").innerText="Protein: "+total.p.toFixed(1);
+document.getElementById("tCarbs").innerText="Carbs: "+total.c.toFixed(1);
+document.getElementById("tCalories").innerText="Calories: "+total.cal.toFixed(1);
+}
+
+/* ================= LANGUAGE ================= */
+function setLang(l){
+lang=l;
+document.getElementById("title").innerText=
+l=="ar"?"حاسبة التغذية":
+l=="en"?"Nutrition Calculator":
+"Beslenme Hesaplayıcı";
+
+render();
+}
+
+render();
+</script>
+
+</body>
+</html>
